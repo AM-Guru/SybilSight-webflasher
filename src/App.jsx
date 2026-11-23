@@ -77,6 +77,7 @@ import {
   firmwareReleaseDisplayName,
   firmwareReleaseSupportLabel,
   orderFirmwareReleases,
+  ringReleaseSupportLabel,
 } from "./lib/recoveryDefaults.js";
 import {
   DEFAULT_AUTOMATIC_CASE_UPDATE,
@@ -6451,13 +6452,16 @@ function App() {
               >
                 {ringCatalog.map((release) => (
                   <option value={release.id} key={release.id}>
-                    {release.displayName ?? `Official R1 ${release.version}`}
+                    {ringReleaseSupportLabel(release, catalog, ringCatalog)}
                   </option>
                 ))}
               </select>
               {selectedRingRelease ? (
                 <div className="easy-release-summary">
-                  <strong>{selectedRingRelease.displayName}</strong>
+                  <strong>
+                    {ringReleaseSupportLabel(selectedRingRelease, catalog, ringCatalog)}
+                  </strong>
+                  <span>{selectedRingRelease.displayName}</span>
                   <span>{formatBytes(selectedRingRelease.size)}</span>
                   <code>{selectedRingRelease.sha256.slice(0, 16)}…</code>
                 </div>

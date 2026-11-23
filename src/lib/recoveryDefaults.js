@@ -126,6 +126,33 @@ export function orderFirmwareReleases(releases) {
     .map(({ release }) => release);
 }
 
+// The R1 ring release that matches the recommended CFW is the official ring release from the
+// same stock line as the CFW base (major.minor.patch, e.g. CFW base 2.3.0.24 -> R1 2.3.0.x;
+// the newest such build if several exist). It is the only supported R1 release.
+function releaseLine(version) {
+  return String(version ?? "").split(".").slice(0, 3).join(".");
+}
+
+export function supportedRingReleaseIds(releases, ringReleases) {
+  const cfw = findLatestReviewedCustomRelease(releases);
+  const base = cfw?.baseVersion;
+  if (!base) return new Set();
+  const match = [...(Array.isArray(ringReleases) ? ringReleases : [])]
+    .filter(
+      (release) =>
+        release?.channel === "official" &&
+        releaseLine(release?.version) === releaseLine(base),
+    )
+    .sort((left, right) => compareVersionsDescending(left?.version, right?.version))[0];
+  return new Set(match ? [match.id] : []);
+}
+
+export function ringReleaseSupportLabel(release, releases, ringReleases) {
+  if (!release) return "";
+  const supported = supportedRingReleaseIds(releases, ringReleases).has(release.id);
+  return `${release.version ?? "unknown version"} (${supported ? "Supported" : "Unsupported"})`;
+}
+
 export function firmwareReleaseDisplayName(release) {
   if (!release) return "";
   if (release.channel === "custom") {

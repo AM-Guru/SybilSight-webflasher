@@ -10,7 +10,9 @@ import {
   firmwareReleaseDisplayName,
   firmwareReleaseSupportLabel,
   orderFirmwareReleases,
+  ringReleaseSupportLabel,
   supportedFirmwareReleaseIds,
+  supportedRingReleaseIds,
 } from "../src/lib/recoveryDefaults.js";
 
 test("defaults recovery to a complete bilateral temple restore", () => {
@@ -162,4 +164,25 @@ test("an experimental custom build sharing the stock version is never the review
     assert.equal(findLatestReviewedCustomRelease(releases)?.id, "g2-custom-2.3.0.24-230.87");
     assert.equal(findDefaultFirmwareRelease(releases)?.id, "g2-custom-2.3.0.24-230.87");
   }
+});
+
+test("only the R1 release matching the CFW's stock base is Supported", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const index = JSON.parse(
+    await readFile(
+      new URL("../public/firmware-updates/source-files/index.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const { releases, ringReleases } = index;
+  assert.deepEqual([...supportedRingReleaseIds(releases, ringReleases)], ["r1-official-2.3.0.0005"]);
+  const labels = ringReleases.map((release) => ringReleaseSupportLabel(release, releases, ringReleases));
+  assert.deepEqual(labels.filter((label) => label.endsWith("(Supported)")), ["2.3.0.0005 (Supported)"]);
+  assert.equal(labels.filter((label) => label.endsWith("(Unsupported)")).length, ringReleases.length - 1);
+  assert.ok(labels.includes("2.3.2.0007 (Unsupported)"));
+  // Without a reviewed CFW there is no matching ring release.
+  assert.equal(
+    supportedRingReleaseIds(releases.filter((release) => release.channel === "official"), ringReleases).size,
+    0,
+  );
 });
