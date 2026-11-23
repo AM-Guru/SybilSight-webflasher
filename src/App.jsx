@@ -75,6 +75,8 @@ import {
   findLatestCaseFirmwareRelease,
   findLatestOfficialStockRelease,
   firmwareReleaseDisplayName,
+  firmwareReleaseSupportLabel,
+  orderFirmwareReleases,
 } from "./lib/recoveryDefaults.js";
 import {
   DEFAULT_AUTOMATIC_CASE_UPDATE,
@@ -2452,12 +2454,12 @@ function App() {
       .then((value) => {
         if (!active) return;
         const releases = Array.isArray(value.releases)
-          ? value.releases.map((release) => ({
+          ? orderFirmwareReleases(value.releases.map((release) => ({
               ...release,
               id: release.id ?? `g2-official-${release.version}`,
               channel: release.channel ?? "official",
               caseRecoveryEligible: release.caseRecoveryEligible ?? true,
-            }))
+            })))
           : [];
         setCatalog(releases);
         setSelectedReleaseId(findDefaultFirmwareRelease(releases)?.id ?? "");
@@ -5465,6 +5467,7 @@ function App() {
   const latestCaseRelease = findLatestOfficialStockRelease(caseReleases);
   const latestCaseFirmwareRelease = findLatestCaseFirmwareRelease(catalog);
   const selectedRelease = catalog.find((item) => item.id === selectedReleaseId);
+  const defaultRelease = findDefaultFirmwareRelease(catalog);
   const selectedLocalBleRelease =
     firmware?.templeFlashEligible && firmware.templeFlashTarget?.localOnly
       ? {
@@ -6152,17 +6155,22 @@ function App() {
               >
                 {catalog.map((release) => (
                   <option value={release.id} key={release.id}>
-                    {firmwareReleaseDisplayName(release)}
+                    {firmwareReleaseSupportLabel(release, catalog)}
                   </option>
                 ))}
               </select>
               {selectedRelease ? (
                 <div className="easy-release-summary">
                   <strong>
-                    {selectedRelease.channel === "custom"
-                      ? firmwareReleaseDisplayName(selectedRelease)
-                      : "Official Stock firmware"}
+                    {firmwareReleaseSupportLabel(selectedRelease, catalog)}
                   </strong>
+                  <span>
+                    {selectedRelease.channel === "custom"
+                      ? `${firmwareReleaseDisplayName(selectedRelease)}${
+                          selectedRelease.id === defaultRelease?.id ? " · Recommended" : ""
+                        }`
+                      : "Official Stock firmware"}
+                  </span>
                   <span>{formatBytes(selectedRelease.size)}</span>
                   <code>{selectedRelease.sha256.slice(0, 16)}…</code>
                   <a href={selectedRelease.url} download>Download firmware bundle</a>
@@ -7244,9 +7252,7 @@ function App() {
                 >
                   {catalog.map((release) => (
                     <option value={release.id} key={release.id}>
-                      {release.caseRecoveryEligible
-                        ? `Charging Case ${release.caseVersion} · G2 ${release.version}`
-                        : firmwareReleaseDisplayName(release)}
+                      {firmwareReleaseSupportLabel(release, catalog)}
                     </option>
                   ))}
                 </select>
@@ -7262,10 +7268,12 @@ function App() {
                 <div className="release-meta">
                   <span>
                     {!selectedRelease.caseRecoveryEligible
-                      ? "Smart Glasses CFW · pinned temple target"
+                      ? selectedRelease.id === defaultRelease?.id
+                        ? "Recommended Smart Glasses CFW · default target"
+                        : "Smart Glasses CFW · pinned temple target"
                       : selectedRelease === latestCaseRelease
-                        ? "Latest official Stock · default Easy Mode target"
-                        : "Earlier Case image"}
+                        ? `Latest official Stock · Charging Case ${selectedRelease.caseVersion}`
+                        : `Earlier Case image · Charging Case ${selectedRelease.caseVersion}`}
                   </span>
                   <span>{formatBytes(selectedRelease.size)}</span>
                   <code>{selectedRelease.sha256.slice(0, 20)}…</code>

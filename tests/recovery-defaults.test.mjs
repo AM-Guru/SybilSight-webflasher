@@ -8,6 +8,9 @@ import {
   findLatestOfficialStockRelease,
   findLatestReviewedCustomRelease,
   firmwareReleaseDisplayName,
+  firmwareReleaseSupportLabel,
+  orderFirmwareReleases,
+  supportedFirmwareReleaseIds,
 } from "../src/lib/recoveryDefaults.js";
 
 test("defaults recovery to a complete bilateral temple restore", () => {
@@ -39,7 +42,7 @@ test("selects the newest official Stock release independent of catalog order", (
   assert.equal(findLatestOfficialStockRelease(releases)?.id, "stock-new");
 });
 
-test("defaults the firmware selector to the newest official Stock release", () => {
+test("defaults the firmware selector to the newest reviewed SybilSight CFW", () => {
   const releases = [
     {
       id: "stock",
@@ -65,11 +68,52 @@ test("defaults the firmware selector to the newest official Stock release", () =
     },
   ];
   assert.equal(findLatestReviewedCustomRelease(releases)?.id, "cfw-current");
-  assert.equal(findDefaultFirmwareRelease(releases)?.id, "stock");
+  assert.equal(findDefaultFirmwareRelease(releases)?.id, "cfw-current");
+  // Stock stays the default only when no reviewed CFW is published.
   assert.equal(
-    firmwareReleaseDisplayName(findDefaultFirmwareRelease(releases)),
+    findDefaultFirmwareRelease(releases.filter((release) => release.channel === "official"))?.id,
+    "stock",
+  );
+  assert.equal(
+    firmwareReleaseDisplayName(releases[0]),
     "Stock · G2 2.2.6.10",
   );
+});
+
+test("only the latest CFW and its stock base are Supported, and they lead the list", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const catalog = JSON.parse(
+    await readFile(
+      new URL("../public/firmware-updates/source-files/index.json", import.meta.url),
+      "utf8",
+    ),
+  ).releases;
+  const olderCfw = {
+    ...catalog.find((release) => release.channel === "custom"),
+    id: "g2-custom-older",
+    requiredCfwMarker: "SybilSight/230.84",
+  };
+  const releases = [...catalog].reverse().concat(olderCfw);
+  assert.deepEqual(
+    [...supportedFirmwareReleaseIds(releases)].sort(),
+    ["g2-custom-2.3.0.24-230.87", "g2-official-2.3.0.24"],
+  );
+  const ordered = orderFirmwareReleases(releases);
+  assert.deepEqual(
+    ordered.slice(0, 2).map((release) => firmwareReleaseSupportLabel(release, releases)),
+    ["230.87 (Supported)", "2.3.0.24 (Supported)"],
+  );
+  assert.equal(ordered.length, releases.length);
+  for (const release of ordered.slice(2)) {
+    assert.match(firmwareReleaseSupportLabel(release, releases), / \(Unsupported\)$/);
+  }
+  assert.equal(firmwareReleaseSupportLabel(olderCfw, releases), "230.84 (Unsupported)");
+  assert.equal(
+    firmwareReleaseSupportLabel(catalog.find((release) => release.id === "g2-official-2.4.0.24"), releases),
+    "2.4.0.24 (Unsupported)",
+  );
+  // The published catalog itself lists the recommended CFW first.
+  assert.equal(catalog[0].id, "g2-custom-2.3.0.24-230.87");
 });
 
 test("selects the newest Case firmware before using glasses version as a tie-breaker", () => {
@@ -116,6 +160,6 @@ test("an experimental custom build sharing the stock version is never the review
   };
   for (const releases of [[...catalog, experimental], [experimental, ...catalog].reverse()]) {
     assert.equal(findLatestReviewedCustomRelease(releases)?.id, "g2-custom-2.3.0.24-230.87");
-    assert.equal(findDefaultFirmwareRelease(releases)?.channel, "official");
+    assert.equal(findDefaultFirmwareRelease(releases)?.id, "g2-custom-2.3.0.24-230.87");
   }
 });

@@ -65,8 +65,65 @@ export function findLatestReviewedCustomRelease(releases) {
     )[0] ?? null;
 }
 
+// The newest reviewed SybilSight CFW is the recommended firmware for every G2 owner and
+// the default selection. Stock is the default only when the catalog carries no reviewed CFW.
 export function findDefaultFirmwareRelease(releases) {
-  return findLatestOfficialStockRelease(releases);
+  return (
+    findLatestReviewedCustomRelease(releases) ??
+    findLatestOfficialStockRelease(releases)
+  );
+}
+
+// Exactly two G2 releases are supported: the newest reviewed CFW and the official stock
+// release it was built on (its `baseVersion`). Without a reviewed CFW, the newest stock
+// release is the supported one. Every other catalog row is unsupported.
+export function supportedFirmwareReleaseIds(releases) {
+  const list = Array.isArray(releases) ? releases : [];
+  const cfw = findLatestReviewedCustomRelease(list);
+  if (!cfw) {
+    const stock = findLatestOfficialStockRelease(list);
+    return new Set(stock ? [stock.id] : []);
+  }
+  const ids = new Set([cfw.id]);
+  const stockBase = list.find(
+    (release) =>
+      release?.channel === "official" &&
+      cfw.baseVersion &&
+      release?.version === cfw.baseVersion,
+  );
+  if (stockBase) ids.add(stockBase.id);
+  return ids;
+}
+
+// SybilSight CFW builds keep the stock version string, so they are named by their CFW
+// revision ("SybilSight/230.87" -> "230.87"). Stock rows use their version.
+export function firmwareReleaseVersionNumber(release) {
+  if (!release) return "";
+  if (release.channel === "custom") {
+    const parts = markerRevisionParts(release);
+    if (parts.length) return parts.join(".");
+  }
+  return String(release.version ?? "unknown version");
+}
+
+export function firmwareReleaseSupportLabel(release, releases) {
+  if (!release) return "";
+  const supported = supportedFirmwareReleaseIds(releases).has(release.id);
+  return `${firmwareReleaseVersionNumber(release)} (${supported ? "Supported" : "Unsupported"})`;
+}
+
+// Recommended CFW first, then its supported stock base, then every other row in catalog
+// order.
+export function orderFirmwareReleases(releases) {
+  const list = Array.isArray(releases) ? [...releases] : [];
+  const recommended = findDefaultFirmwareRelease(list);
+  const supported = supportedFirmwareReleaseIds(list);
+  const rank = (release) =>
+    release === recommended ? 0 : supported.has(release?.id) ? 1 : 2;
+  return list
+    .map((release, index) => ({ release, index }))
+    .sort((left, right) => rank(left.release) - rank(right.release) || left.index - right.index)
+    .map(({ release }) => release);
 }
 
 export function firmwareReleaseDisplayName(release) {
