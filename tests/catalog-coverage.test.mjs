@@ -33,6 +33,10 @@ const OFFICIAL_G2_2_2_8_4_SHA256 =
   "df7b8bd18727765eba73be5ab836e0ee4cfd17b5e680046003b8d608d2fbfda7";
 const OFFICIAL_G2_2_3_2_14_SHA256 =
   "26b6067665a441b779c47f6b95427b8b4bb5f502aaf527466dadce628aeb00b2";
+const OFFICIAL_G2_2_4_1_4_SHA256 =
+  "1706cf2fecf787a101a97e0abeb7646b55a5964cbcf1cb1c2015564d48bbe306";
+const OFFICIAL_G2_2_5_0_14_SHA256 =
+  "f6a55cd1826634830cf054897c9e8dbfa56705054db7e71bafaef1af608b652e";
 const OFFICIAL_G2_2_4_0_24_SHA256 =
   "363198f8d543a5c1181d8a213e9077285cb865700a1885c8dc7c1b9324fd0e05";
 const OFFICIAL_G2_2_3_0_24_SHA256 =
@@ -94,6 +98,8 @@ test("flags a pinned image the served library is too old to offer", () => {
   assert.deepEqual(
     missing.map((target) => target.imageSha256),
     [
+      OFFICIAL_G2_2_5_0_14_SHA256,
+      OFFICIAL_G2_2_4_1_4_SHA256,
       OFFICIAL_G2_2_4_0_24_SHA256,
       OFFICIAL_G2_2_3_2_14_SHA256,
       REVIEWED_CFW_230_87_SHA256,
@@ -119,6 +125,8 @@ test("blocks firmware mutation when the served library is behind the build", () 
       assert.deepEqual(
         error.missingPinnedImages.map((target) => target.imageSha256),
         [
+          OFFICIAL_G2_2_5_0_14_SHA256,
+          OFFICIAL_G2_2_4_1_4_SHA256,
           OFFICIAL_G2_2_4_0_24_SHA256,
           OFFICIAL_G2_2_3_2_14_SHA256,
           REVIEWED_CFW_230_87_SHA256,

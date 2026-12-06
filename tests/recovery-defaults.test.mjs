@@ -114,8 +114,12 @@ test("only the latest CFW and its stock base are Supported, and they lead the li
     firmwareReleaseSupportLabel(catalog.find((release) => release.id === "g2-official-2.4.0.24"), releases),
     "2.4.0.24 (Unsupported)",
   );
-  // The published catalog itself lists the recommended CFW first.
-  assert.equal(catalog[0].id, "g2-custom-2.3.0.24-230.87");
+  assert.equal(
+    firmwareReleaseSupportLabel(catalog.find((release) => release.id === "g2-official-2.5.0.14"), releases),
+    "2.5.0.14 (Unsupported)",
+  );
+  // The catalog lists versions newest first; the chooser orders supported releases first.
+  assert.equal(catalog[0].id, "g2-official-2.5.0.14");
 });
 
 test("selects the newest Case firmware before using glasses version as a tie-breaker", () => {
